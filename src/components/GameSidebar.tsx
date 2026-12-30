@@ -1,5 +1,5 @@
 // src/components/GameSidebar.tsx
-import { Upload, ClipboardPaste, X, Check, PenLine, Trash2, Cloud, HardDrive } from 'lucide-react';
+import { Upload, ClipboardPaste, X, Check, PenLine, Trash2, Cloud, HardDrive, ArrowDownAZ } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { GameData } from '@/lib/pgn-parser';
 import { buildLineFingerprint } from '@/lib/line-notes';
@@ -39,6 +39,9 @@ export default function GameSidebar({
   // live draft text inside the open editor
   const [draftNote, setDraftNote] = useState('');
 
+  // ── Sort state ─────────────────────────────────────────────────────────────
+  const [sortByNote, setSortByNote] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // ── Cloud notes hook ───────────────────────────────────────────────────────
@@ -50,6 +53,23 @@ export default function GameSidebar({
 
   const { notes: savedNotes, loading: notesLoading, saveNote, deleteNote, getNote } =
     useLineNotes(fingerprints);
+
+  // Display order only: each entry keeps its original index, so "Line N" and
+  // line selection still match the PGN. Lines without a note go to the bottom.
+  const orderedGames = useMemo(() => {
+    const entries = games.map((game, index) => ({
+      game,
+      index,
+      note: (savedNotes[fingerprints[index]] ?? '').trim(),
+    }));
+    if (!sortByNote) return entries;
+
+    return entries.sort((a, b) => {
+      if (!a.note || !b.note) return Number(!a.note) - Number(!b.note);
+      // numeric: true puts "2. ..." before "10. ..."
+      return a.note.localeCompare(b.note, undefined, { numeric: true, sensitivity: 'base' });
+    });
+  }, [games, fingerprints, savedNotes, sortByNote]);
 
   // Close any open editor when the games list changes to a completely different set
   useEffect(() => {
@@ -211,6 +231,24 @@ export default function GameSidebar({
         </div>
       )}
 
+      {/* Sort toggle */}
+      {games.length > 1 && (
+        <button
+          type="button"
+          onClick={() => setSortByNote((v) => !v)}
+          aria-pressed={sortByNote}
+          className={`mb-2 w-full py-1.5 rounded-lg border text-xs font-semibold font-body flex items-center justify-center gap-1 transition-colors ${
+            sortByNote
+              ? 'bg-primary/20 border-primary/40 text-primary'
+              : 'bg-muted border-border text-muted-foreground hover:bg-surface-elevated'
+          }`}
+          style={{ position: 'relative', zIndex: 1 }}
+        >
+          <ArrowDownAZ className="w-3.5 h-3.5" />
+          {sortByNote ? 'Sorted by comment' : 'Sort by comment'}
+        </button>
+      )}
+
       {/* ── Line list ─────────────────────────────────────────────────────── */}
       <div
         className="flex-1 overflow-y-auto space-y-1.5"
@@ -221,8 +259,8 @@ export default function GameSidebar({
             {showUpload ? 'Paste or upload a PGN to see your lines' : 'Loading openings...'}
           </div>
         ) : (
-          games.map((game, index) => {
-            const fingerprint = buildLineFingerprint(game.moves);
+          orderedGames.map(({ game, index }) => {
+            const fingerprint = fingerprints[index];
             const savedNote   = savedNotes[fingerprint] ?? '';
             const hasNote     = !!savedNote;
             const isNoteOpen  = openNoteFingerprint === fingerprint;
