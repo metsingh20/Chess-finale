@@ -269,7 +269,7 @@ export default function GameSidebar({
             return (
               /* Outer wrapper — NOT a <button> so we can safely nest buttons */
               <div
-                key={fingerprint || index}
+                key={index}
                 className={`rounded-lg border-2 transition-all duration-300 overflow-hidden ${
                   isSelected
                     ? 'bg-primary/20 border-primary/40'
