@@ -491,6 +491,32 @@ const Practice = () => {
     setCurrentMoveSan(result.currentMoveSan);
   }, [mode, engine]);
 
+  // Keyboard / numeric keypad arrows step through moves in View mode
+  useEffect(() => {
+    if (mode !== 'view' || !gameLoaded) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+
+      // e.code covers the keypad when Num Lock is on
+      const dir =
+        e.key === 'ArrowLeft' || e.code === 'Numpad4' ? 'prev' :
+        e.key === 'ArrowRight' || e.code === 'Numpad6' ? 'next' :
+        e.key === 'ArrowUp' || e.key === 'Home' || e.code === 'Numpad8' ? 'first' :
+        e.key === 'ArrowDown' || e.key === 'End' || e.code === 'Numpad2' ? 'last' :
+        null;
+      if (!dir) return;
+
+      e.preventDefault();
+      handleNavigate(dir);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mode, gameLoaded, handleNavigate]);
+
   const handleReset = useCallback(() => {
     engine.reset();
     setBoard(parseFEN(INITIAL_FEN));

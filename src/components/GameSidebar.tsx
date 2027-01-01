@@ -5,6 +5,7 @@ import { GameData } from '@/lib/pgn-parser';
 import { buildLineFingerprint } from '@/lib/line-notes';
 import { useLineNotes } from '@/hooks/useLineNotes';
 import { useAuth } from '@/hooks/useAuth';
+import CombinePgnButton from '@/components/CombinePgnButton';
 
 interface GameSidebarProps {
   title: React.ReactNode;
@@ -228,6 +229,8 @@ export default function GameSidebar({
               />
             </label>
           )}
+
+          {!showPasteArea && <CombinePgnButton />}
         </div>
       )}
 
